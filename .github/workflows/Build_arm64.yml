@@ -20,7 +20,11 @@ jobs:
         with:
           submodules: recursive
           fetch-depth: 0
-
+            
+      # 更改左下角数字键默认值
+      - name: Numpad on ?123 key 
+        run: python3 patch_numpad_key.py
+        
       # 👇【新增】：自动下载你的 Rime Ice 词典，放入 assets
       - name: Download Latest Rime Ice Dict
         run: |
