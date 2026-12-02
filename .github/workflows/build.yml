@@ -1,0 +1,110 @@
+name: Build and Publish arm64 Release APK 
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      GRADLE_OPTS: >-
+        -Dorg.gradle.jvmargs="-Xmx3g -Dfile.encoding=UTF-8"
+        -Dkotlin.daemon.jvm.options="-Xmx3g"
+    timeout-minutes: 90
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 0
+
+      # 👇【新增】：应用自定义补丁（脚本都在 .github/patches/ 下；必须在 Checkout 之后、编译之前）
+      #   remove_swipe.py             移除滑行输入
+      #   patch_numpad_key.py         ?123 键直接进数字键盘（中文 zh_qwerty + 英文 Default/qwerty）
+      #   patch_numpad_layout.py      数字键盘上的 + * % 空格 改成 ! _ ? @
+      #   remove_settings_entries.py  设置里去掉 Update Notice / Donation / Help / Credits / 手动检查更新
+      # 任何一个脚本锚点对不上都会让这一步失败（set -e），不会带着半成品继续编译
+      - name: Apply custom patches
+        run: |
+          set -euo pipefail
+          python3 .github/patches/remove_swipe.py
+          python3 .github/patches/patch_numpad_key.py
+          python3 .github/patches/patch_numpad_layout.py
+          python3 .github/patches/remove_settings_entries.py --also-update-check
+          echo "---- changed files ----"
+          git status --short || true
+          git submodule foreach 'git status --short' || true
+
+      # 👇【新增】：自动下载你的 Rime Ice 词典，放入 assets
+      - name: Download Latest Rime Ice Dict
+        run: |
+          echo "Downloading rime_ice.dict from Repo A latest release..."
+          mkdir -p java/assets
+          curl -fL -o java/assets/builtin.dict \
+            "https://github.com/709052264/FUTO-Keyboard-Chinese-Rime_ice-Dict/releases/latest/download/rime_ice.dict"
+          
+          echo "Downloaded size:"
+          ls -lh java/assets/builtin.dict
+          
+          if [ $(stat -c%s "java/assets/builtin.dict") -lt 1048576 ]; then
+            echo "ERROR: Dictionary too small or download failed!"
+            exit 1
+          fi
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v4
+
+      - name: Cache Gradle
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties') }}
+          restore-keys: |
+            gradle-${{ runner.os }}-
+
+      - name: Grant execute permission for gradlew
+        run: chmod +x gradlew
+
+      - name: Decode Keystore
+        run: |
+          echo "${{ secrets.SIGNING_KEY }}" | base64 -d > my-release.jks
+
+      - name: Build release APK
+        run: |
+          ./gradlew assembleStableRelease \
+            -Pandroid.injected.signing.store.file=$(pwd)/my-release.jks \
+            -Pandroid.injected.signing.store.password=${{ secrets.KEY_STORE_PASSWORD }} \
+            -Pandroid.injected.signing.key.alias=${{ secrets.KEY_ALIAS }} \
+            -Pandroid.injected.signing.key.password=${{ secrets.KEY_PASSWORD }} \
+            --stacktrace
+
+      - name: Collect APK
+        run: |
+          mkdir -p artifacts
+          find . -path "*/build/outputs/apk/*" -name "*.apk" -type f -exec cp {} artifacts/ \;
+          if [ -z "$(ls -A artifacts)" ]; then echo "NO APK FOUND"; exit 1; fi
+
+      - name: Upload APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: futo-keyboard-release
+          path: artifacts/*.apk
+          if-no-files-found: error
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: "v1.0.${{ github.run_number }}"
+          name: "FUTO Keyboard Rime-Ice ${{ github.run_number }}"
+          files: artifacts/*.apk
