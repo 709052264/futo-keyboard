@@ -4,7 +4,8 @@ patch_numpad_key.py — 让字母键盘左下角的 ?123 键直接进入数字�
 
 原理 (见 futo-keyboard-layouts 的 LayoutSpec.md):
   底行里的 $symbols = 切到符号页, $number = 切到数字键盘。
-  本脚本把布局 YAML 底行里的 $symbols 换成 $number。
+  本脚本把布局 YAML 底行里的 $symbols 换成 $number, 并默认设为功能键宽度 (和 Shift 一样宽;
+  不想加宽用 --no-wide)。
   如果某个布局没有显式写 bottom 行 (用的是默认底行), 就补上一行与默认底行等价的
   bottom 行 (把 $symbols 换成 $number), 并按规范在最后一行字母里手动加上 $shift / $delete。
 
@@ -28,10 +29,18 @@ import re
 import sys
 from pathlib import Path
 
-DEFAULT_BOTTOM = (
-    '[$number, {type: contextual, fallbackKey: ","}, $action, $space, '
+# 数字键盘切换键: 默认写成与 Shift/?123 同款的"功能键宽度" (FunctionalKey)
+NUMBER_WIDE = "{type: number, attributes: {width: FunctionalKey, style: Functional}}"
+BOTTOM_REST = (
+    '{type: contextual, fallbackKey: ","}, $action, $space, '
     "$optionalzwnj, $period, $enter]"
 )
+
+
+def default_bottom(wide: bool) -> str:
+    return "[" + (NUMBER_WIDE if wide else "$number") + ", " + BOTTOM_REST
+
+
 SKIP_DIRS = {".git", "build", ".gradle", "node_modules", ".idea", ".github"}
 
 # 默认只处理中文拼音 (Chinese/zh_qwerty.yaml) 和英文 QWERTY (Default/qwerty.yaml)
@@ -39,6 +48,10 @@ DEFAULT_ONLY = r"(^|/)(Chinese/zh_qwerty|Default/qwerty)\.ya?ml$"
 
 RE_SYMBOLS_TOKEN = re.compile(r"\$symbols(?![A-Za-z0-9_])")
 RE_SYMBOLS_TYPE = re.compile(r"(\btype\s*:\s*[\"']?)symbols([\"']?)(?![A-Za-z0-9_])")
+# 块状列表项:  - $symbols  /  - "$number"  # 注释
+RE_ITEM_LINE = re.compile(r"^(\s*-\s+)([\"']?)\$(?:symbols|number)\2\s*(#.*)?$")
+# flow 列表元素:  [$symbols, ...]  /  , "$symbols" ]
+RE_FLOW_ITEM = re.compile(r"([\[,]\s*)([\"']?)\$(?:symbols|number)(?![A-Za-z0-9_])\2(\s*[,\]])")
 RE_NUMBER = re.compile(r"\$number(?![A-Za-z0-9_])|\btype\s*:\s*[\"']?number\b")
 RE_SHIFT_DELETE = re.compile(r"\$shift|\$delete|\btype\s*:\s*[\"']?(?:shift|delete)\b")
 RE_SWITCH_KEYS = re.compile(
@@ -120,7 +133,7 @@ def wrap_inline_value(rest: str) -> str:
 
 
 # ------------------------------------------------------------------ 主逻辑
-def patch_text(text: str):
+def patch_text(text: str, wide: bool = True):
     """返回 (新文本, 状态, 说明)。状态: changed / already。不适合处理时抛 Skip。"""
     lines = text.split("\n")
 
@@ -180,16 +193,30 @@ def patch_text(text: str):
             raise Skip("有多个 bottom 行")
         r = bottoms[0]
         changed = False
+        widened = False
         for i in range(r["a"], r["b"]):
-            if lines[i].lstrip().startswith("#"):
+            line = lines[i]
+            if line.lstrip().startswith("#"):
                 continue
-            new = RE_SYMBOLS_TOKEN.sub("$number", lines[i])
+            new = line
+            m = RE_ITEM_LINE.match(new)
+            if m and wide:
+                new = m.group(1) + NUMBER_WIDE + (("  " + m.group(3)) if m.group(3) else "")
+                widened = True
+            elif RE_FLOW_ITEM.search(new) and wide:
+                new = RE_FLOW_ITEM.sub(lambda mm: mm.group(1) + NUMBER_WIDE + mm.group(3), new)
+                widened = True
+            else:
+                new = RE_SYMBOLS_TOKEN.sub("$number", new)
             new = RE_SYMBOLS_TYPE.sub(r"\1number\2", new)
-            if new != lines[i]:
+            if new != line:
                 lines[i] = new
                 changed = True
         if changed:
-            return "\n".join(lines), "changed", "bottom 行: $symbols -> $number"
+            note = "bottom 行: $symbols -> $number" + ("(加宽为功能键宽度)" if widened else "")
+            if wide and not widened:
+                note += " (字符串写法无法加宽, 宽度保持默认)"
+            return "\n".join(lines), "changed", note
         block = "\n".join(l for l in lines[r["a"]:r["b"]] if not l.lstrip().startswith("#"))
         if RE_NUMBER.search(block):
             return text, "already", "bottom 行已有 $number"
@@ -207,7 +234,7 @@ def patch_text(text: str):
     last_row = rows[-1]
     insertions = []  # (index, line) 按下标从大到小插入
 
-    bottom_line = " " * ri + "- bottom: " + DEFAULT_BOTTOM
+    bottom_line = " " * ri + "- bottom: " + default_bottom(wide)
     insertions.append((content_end(lines, last_row["a"], last_row["b"]), bottom_line))
 
     if not explicit:
@@ -259,6 +286,7 @@ def main():
     ap.add_argument("--only", help="只处理路径匹配该正则的文件 (默认: 中文 zh_qwerty + 英文 Default/qwerty)")
     ap.add_argument("--all", action="store_true", help="处理所有字母布局 (忽略默认的中英文限制)")
     ap.add_argument("--exclude", help="跳过路径匹配该正则的文件")
+    ap.add_argument("--no-wide", action="store_true", help="不把数字键盘切换键加宽 (保持 $number 的默认宽度)")
     ap.add_argument("-v", "--verbose", action="store_true", help="同时显示跳过/已处理的文件")
     args = ap.parse_args()
 
@@ -299,7 +327,7 @@ def main():
         crlf = "\r\n" in raw
         text = raw.replace("\r\n", "\n")
         try:
-            new_text, status, note = patch_text(text)
+            new_text, status, note = patch_text(text, wide=not args.no_wide)
         except Skip as e:
             n_skipped += 1
             if args.verbose:
