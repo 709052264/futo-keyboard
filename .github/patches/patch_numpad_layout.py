@@ -2,7 +2,7 @@
 """
 patch_numpad_layout.py — 修改数字键盘 (Special/number.yaml) 上的四个键
 
-    左列第 1 行  +      ->  !
+    左列第 1 行  +      ->  $   (字面量美元符号, 不会随中文语言变成 ¥)
     左列第 3 行  *      ->  _
     右列第 1 行  %      ->  ?
     右列第 2 行  空格键 ->  @   (样式与 % 键相同的功能键)
@@ -16,7 +16,8 @@ patch_numpad_layout.py — 修改数字键盘 (Special/number.yaml) 上的四个
   * 每处替换要求锚点恰好匹配一次, 对不上就整体报错退出, 不写入任何内容
   * 幂等: 已经改过的会识别并跳过
   * 只改按键本身 (spec); 长按候选 (moreKeys) 保持原样:
-      "!" 键长按仍是 ( <      "_" 键长按仍是 /
+      "$" 键长按仍是 ( <      "_" 键长按仍是 /
+  * 兼容: 如果之前跑过旧版本 (把 + 改成了 !), 再运行会把 ! 直接改成 $
 """
 
 import argparse
@@ -24,29 +25,35 @@ import os
 import sys
 from pathlib import Path
 
+SCRIPT_VERSION = "v3 (左上角 + -> $)"
 SKIP_DIRS = {".git", "build", ".gradle", "node_modules", ".idea", ".github"}
 
-# (说明, 原文, 新文本)
+# (说明, [可接受的原文...], 新文本)
 CHANGES = [
     (
-        "左列第 1 行  + -> !",
-        '{type: base, spec: "+", moreKeys: ["(", "<"]',
-        '{type: base, spec: "!", moreKeys: ["(", "<"]',
+        "左列第 1 行  + -> $",
+        [
+            '{type: base, spec: "+", moreKeys: ["(", "<"]',   # 上游原文
+            '{type: base, spec: "!", moreKeys: ["(", "<"]',   # 旧版本脚本改过的结果
+        ],
+        '{type: base, spec: "$", moreKeys: ["(", "<"]',
     ),
     (
         "右列第 1 行  % -> ?",
-        '{type: base, spec: "%", attributes: *side}',
+        ['{type: base, spec: "%", attributes: *side}'],
         '{type: base, spec: "?", attributes: *side}',
     ),
     (
         "右列第 2 行  空格 -> @",
-        '{type: base, spec: "!icon/space_key_for_number_layout|!code/key_space", '
-        "attributes: { style: Functional, width: FunctionalKey, longPressEnabled: true }}",
+        [
+            '{type: base, spec: "!icon/space_key_for_number_layout|!code/key_space", '
+            "attributes: { style: Functional, width: FunctionalKey, longPressEnabled: true }}"
+        ],
         '{type: base, spec: "@", attributes: *side}',
     ),
     (
         "左列第 3 行  * -> _",
-        '{type: base, spec: "*", moreKeys: ["/"], attributes: *side}',
+        ['{type: base, spec: "*", moreKeys: ["/"], attributes: *side}'],
         '{type: base, spec: "_", moreKeys: ["/"], attributes: *side}',
     ),
 ]
@@ -72,19 +79,19 @@ def patch_text(text: str, dry_run: bool):
     """返回 (新文本, 是否有改动, 是否全部成功)。"""
     ok = True
     changed = False
-    for desc, old, new in CHANGES:
-        n_old = text.count(old)
-        if n_old == 1:
-            text = text.replace(old, new)
+    for desc, olds, new in CHANGES:
+        found = [(o, text.count(o)) for o in olds if text.count(o) > 0]
+        if len(found) == 1 and found[0][1] == 1:
+            text = text.replace(found[0][0], new)
             changed = True
             print(f"  - {desc}: " + ("可修改" if dry_run else "已修改"))
-        elif n_old == 0 and text.count(new) == 1:
+        elif not found and text.count(new) == 1:
             print(f"  - {desc}: 之前已经改过, 跳过")
-        elif n_old == 0:
+        elif not found:
             print(f"  !! {desc}: 找不到原来的键 (上游 number.yaml 可能已变化)")
             ok = False
         else:
-            print(f"  !! {desc}: 锚点匹配了 {n_old} 次, 不唯一")
+            print(f"  !! {desc}: 锚点不唯一 ({', '.join(str(n) for _, n in found)})")
             ok = False
     return text, changed, ok
 
@@ -95,6 +102,7 @@ def main():
     ap.add_argument("--dry-run", action="store_true", help="只检查, 不写入")
     args = ap.parse_args()
 
+    print(f"patch_numpad_layout.py {SCRIPT_VERSION}")
     root = Path(args.root).resolve() if args.root else find_repo_root()
     files = sorted(find_number_layouts(root))
     if not files:
@@ -127,6 +135,10 @@ def main():
             n += 1
     print(f"\n完成: 修改了 {n} 个文件。")
     return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
 
 
 if __name__ == "__main__":
