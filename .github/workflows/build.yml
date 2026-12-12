@@ -24,9 +24,10 @@ jobs:
       # 👇【新增】：应用自定义补丁（脚本都在 .github/patches/ 下；必须在 Checkout 之后、编译之前）
       #   remove_swipe.py             移除滑行输入
       #   patch_numpad_key.py         ?123 键直接进数字键盘（中文 zh_qwerty + 英文 Default/qwerty）
-      #   patch_numpad_layout.py      数字键盘上的 + * % 空格 改成 ! _ ? @
+      #   patch_numpad_layout.py      数字键盘上的 + * % 空格 改成 $ _ ? @
+      #   patch_number_basic.py       PIN/纯数字输入框的键盘改成居中的 3 列（1-9、删除、确认）
       #   remove_settings_entries.py  设置里去掉 Update Notice / Donation / Help / Credits / 手动检查更新
-#   patch_chinese_symbols.py    中文输入模式下保留英文符号（$ 不再变 ¥，, 不再变 ，等）
+      #   patch_chinese_symbols.py    中文输入模式下保留英文符号（$ 不再变 ¥，, 不再变 ，等）
       # 任何一个脚本锚点对不上都会让这一步失败（set -e），不会带着半成品继续编译
       - name: Apply custom patches
         run: |
@@ -34,6 +35,7 @@ jobs:
           python3 .github/patches/remove_swipe.py
           python3 .github/patches/patch_numpad_key.py
           python3 .github/patches/patch_numpad_layout.py
+          python3 .github/patches/patch_number_basic.py
           python3 .github/patches/remove_settings_entries.py --also-update-check
           python3 .github/patches/patch_chinese_symbols.py
           echo "---- changed files ----"
