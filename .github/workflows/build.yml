@@ -97,6 +97,16 @@ jobs:
           find . -path "*/build/outputs/apk/*" -name "*.apk" -type f -exec cp {} artifacts/ \;
           if [ -z "$(ls -A artifacts)" ]; then echo "NO APK FOUND"; exit 1; fi
 
+      - name: APK size report
+        run: |
+          for f in artifacts/*.apk; do
+            echo "===== $f"; ls -lh "$f" | awk '{print "文件大小:", $5}'
+            echo "--- 按目录汇总 (压缩后大小)"
+            unzip -lv "$f" | awk 'NR>3 && NF>=8 {n=split($8,p,"/"); d=(n>2 && (p[1]=="lib"||p[1]=="assets"))?p[1]"/"p[2]:p[1]; s[d]+=$3} END{for(k in s) printf "%9.1f MB  %s\n", s[k]/1048576, k}' | sort -nr | head -12
+            echo "--- 最大的 15 个文件 (压缩后 / 原始)"
+            unzip -lv "$f" | awk 'NR>3 && NF>=8 {printf "%8.1f MB %8.1f MB  %s\n", $3/1048576, $1/1048576, $8}' | sort -nr | head -15
+          done
+
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
