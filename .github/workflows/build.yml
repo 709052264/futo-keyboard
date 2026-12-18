@@ -85,6 +85,7 @@ jobs:
       - name: Build release APK
         run: |
           ./gradlew assembleStableRelease \
+            -PreactNativeArchitectures=arm64-v8a \ # 指定只构建 arm64-v8a
             -Pandroid.injected.signing.store.file=$(pwd)/my-release.jks \
             -Pandroid.injected.signing.store.password=${{ secrets.KEY_STORE_PASSWORD }} \
             -Pandroid.injected.signing.key.alias=${{ secrets.KEY_ALIAS }} \
