@@ -85,7 +85,6 @@ jobs:
       - name: Build release APK
         run: |
           ./gradlew assembleStableRelease \
-            -Pandroid.injected.build.abi=arm64-v8a \
             -Pandroid.injected.signing.store.file=$(pwd)/my-release.jks \
             -Pandroid.injected.signing.store.password=${{ secrets.KEY_STORE_PASSWORD }} \
             -Pandroid.injected.signing.key.alias=${{ secrets.KEY_ALIAS }} \
