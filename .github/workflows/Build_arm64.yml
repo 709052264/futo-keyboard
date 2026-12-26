@@ -1,0 +1,124 @@
+name: Build and Publish arm64 Release APK 
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      GRADLE_OPTS: >-
+        -Dorg.gradle.jvmargs="-Xmx3g -Dfile.encoding=UTF-8"
+        -Dkotlin.daemon.jvm.options="-Xmx3g"
+    timeout-minutes: 150
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 0
+
+      # 👇【新增】：自动下载你的 Rime Ice 词典，放入 assets
+      - name: Download Latest Rime Ice Dict
+        run: |
+          echo "Downloading rime_ice.dict from Repo A latest release..."
+          mkdir -p java/assets
+          curl -fL -o java/assets/builtin.dict \
+            "https://github.com/709052264/FUTO-Keyboard-Chinese-Rime_ice-Dict/releases/latest/download/rime_ice.dict"
+          
+          echo "Downloaded size:"
+          ls -lh java/assets/builtin.dict
+          
+          if [ $(stat -c%s "java/assets/builtin.dict") -lt 1048576 ]; then
+            echo "ERROR: Dictionary too small or download failed!"
+            exit 1
+          fi
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v4
+
+      - name: Install NDK and CMake 4
+        run: |
+          SDKM="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          [ -x "$SDKM" ] || SDKM=sdkmanager
+          CMAKE=$("$SDKM" --list | grep -oE 'cmake;4\.[0-9]+\.[0-9]+' | sort -uV | tail -1)
+          "$SDKM" "ndk;28.2.13676358" "$CMAKE"
+
+      - name: Cache Gradle
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties') }}
+          restore-keys: |
+            gradle-${{ runner.os }}-
+
+      - name: Grant execute permission for gradlew
+        run: chmod +x gradlew
+
+      - name: Decode Keystore
+        run: |
+          echo "${{ secrets.SIGNING_KEY }}" | base64 -d > my-release.jks
+
+      - name: Build release APK
+        env:
+          VERSION_CODE: 10${{ github.run_number }}000
+          VERSION_NAME: rime-${{ github.run_number }}
+          BRANCH_NAME: ${{ github.ref_name }}
+        run: |
+          ./gradlew assembleStableRelease \
+            -Pandroid.injected.signing.store.file=$(pwd)/my-release.jks \
+            -Pandroid.injected.signing.store.password=${{ secrets.KEY_STORE_PASSWORD }} \
+            -Pandroid.injected.signing.key.alias=${{ secrets.KEY_ALIAS }} \
+            -Pandroid.injected.signing.key.password=${{ secrets.KEY_PASSWORD }} \
+            --stacktrace
+
+      - name: Collect APK
+        run: |
+          mkdir -p artifacts
+          find . -path "*/build/outputs/apk/*" -name "*.apk" -type f -exec cp {} artifacts/ \;
+          if [ -z "$(ls -A artifacts)" ]; then echo "NO APK FOUND"; exit 1; fi
+
+      # 👇【新增】：确认 APK 的 lib/ 下只有 arm64-v8a，否则直接失败
+      - name: Verify arm64 only
+        run: |
+          for f in artifacts/*.apk; do
+            abis=$(unzip -Z1 "$f" | grep '^lib/' | cut -d/ -f2 | sort -u | tr '\n' ' ')
+            echo "$f -> ABIs: $abis"
+            if [ "$abis" != "arm64-v8a " ]; then echo "ERROR: APK 含有 arm64-v8a 以外的架构"; exit 1; fi
+          done
+
+      # 👇【新增】：APK 体积明细（确认 lib/ 下只剩 arm64-v8a）
+      - name: APK size report
+        run: |
+          for f in artifacts/*.apk; do
+            echo "===== $f"; ls -lh "$f" | awk '{print "文件大小:", $5}'
+            echo "--- 按目录汇总 (压缩后大小)"
+            unzip -lv "$f" | awk 'NR>3 && NF>=8 {n=split($8,p,"/"); d=(n>2 && (p[1]=="lib"||p[1]=="assets"))?p[1]"/"p[2]:p[1]; s[d]+=$3} END{for(k in s) printf "%9.1f MB  %s\n", s[k]/1048576, k}' | sort -nr | head -12 || true
+            echo "--- 最大的 15 个文件 (压缩后 / 原始)"
+            unzip -lv "$f" | awk 'NR>3 && NF>=8 {printf "%8.1f MB %8.1f MB  %s\n", $3/1048576, $1/1048576, $8}' | sort -nr | head -15 || true
+          done
+
+      - name: Upload APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: futo-keyboard-release
+          path: artifacts/*.apk
+          if-no-files-found: error
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: "v1.${{ github.run_number }}"
+          name: "FUTO Keyboard Rime-Ice ${{ github.run_number }}"
+          files: artifacts/*.apk

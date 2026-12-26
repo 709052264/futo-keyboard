@@ -1,0 +1,6 @@
+# For languages not commonly recognized, include an entry here to force a specific name.
+# You should include at least an English name and its own name. You can include another name if
+# it makes sense (e.g. Hindi name for Hinglish)
+
+zz:
+  en: No language (Alphabet)

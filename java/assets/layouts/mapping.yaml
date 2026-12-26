@@ -1,0 +1,62 @@
+languages:
+  en_GB:
+    - qwerty
+    - qwertz
+    - dvorak
+    - azerty
+    - colemak
+    - colemak_dh
+    - colemak_dh_ansi
+    - bepo
+    - pcqwerty
+    - nordic
+    - workman
+    - kasroz
+    - clearflow
+  en_IN:
+    - qwerty
+    - qwertz
+    - dvorak
+    - azerty
+    - colemak
+    - colemak_dh
+    - colemak_dh_ansi
+    - bepo
+    - pcqwerty
+    - nordic
+    - workman
+    - kasroz
+    - clearflow
+  en_US:
+    - qwerty
+    - qwertz
+    - dvorak
+    - azerty
+    - colemak
+    - colemak_dh
+    - colemak_dh_ansi
+    - bepo
+    - pcqwerty
+    - nordic
+    - workman
+    - kasroz
+    - clearflow
+  zh:
+    - zh_qwerty
+    - zh_stroke
+  zh_Hant:
+    - zh_qwerty
+    - zh_stroke
+  zz:
+    - qwerty
+    - qwertz
+    - dvorak
+    - azerty
+    - colemak
+    - colemak_dh
+    - colemak_dh_ansi
+    - bepo
+    - pcqwerty
+    - nordic
+    - kasroz
+    - clearflow
