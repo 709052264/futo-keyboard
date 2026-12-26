@@ -103,13 +103,6 @@ class ActionInputTransactionIME(val helper: IMEHelper) : IMEInterface, ActionInp
     }
 
     override fun cancel() {
-        if (partialText.isEmpty()) {
-            if (!isFinished) {
-                isFinished = true
-                helper.endInputTransaction(this)
-            }
-            return
-        }
         helper.requestCursorUpdate()
         commit(partialText)
         (ic as? InputConnectionInternalComposingWrapper)?.send()
