@@ -47,7 +47,11 @@ jobs:
           git remote add origin https://github.com/osfans/trime.git
           git fetch --depth 1 origin "$COMMIT"
           git checkout -q FETCH_HEAD
-          git submodule update --init --recursive --depth 1
+          J=app/src/main/jni
+          git submodule update --init --depth 1 $J/librime $J/librime-lua \
+            $J/librime-lua-deps $J/librime-octagram $J/librime-predict $J/snappy
+          git -C $J/librime submodule update --init --depth 1 \
+            deps/leveldb deps/marisa-trie deps/opencc deps/yaml-cpp
           for d in yaml-cpp leveldb marisa-trie opencc; do
             test -f "app/src/main/jni/librime/deps/$d/CMakeLists.txt" || { echo "缺少依赖: $d"; exit 1; }
           done

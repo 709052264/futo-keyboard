@@ -211,25 +211,6 @@ object ChineseIMESettings {
                 )
             },
 
-            UserSetting(R.string.chinese_setting_import_dictionary) {
-                val context = LocalContext.current
-                val (name, _) = useDataStore(SettingsKey(
-                    FileKind.Dictionary.namePreferenceKeyFor("zh"), ""))
-                NavigationItem(
-                    title = stringResource(R.string.chinese_setting_import_dictionary),
-                    subtitle = name.ifBlank { null },
-                    style = NavigationItemStyle.HomePrimary,
-                    navigate = {
-                        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
-                            addCategory(Intent.CATEGORY_OPENABLE)
-                            type = "application/zip"
-                        }
-                        findActivity(context)?.startActivityForResult(intent, IMPORT_SETTINGS_REQUEST)
-                    },
-                    icon = painterResource(R.drawable.plus_circle)
-                )
-            },
-
             UserSetting(R.string.chinese_setting_fuzzy_pinyin) {
                 val (setting, setSetting) = useDataStore(FuzzyPinyinSetting)
                 val set = remember(setting) { FuzzyPinyinModes.fromCommaString(setting) }
