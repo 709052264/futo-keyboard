@@ -21,6 +21,22 @@ jobs:
           submodules: recursive
           fetch-depth: 0
 
+      - name: Fetch resource submodules
+        run: |
+          set -euo pipefail
+          fetch() {
+            if [ -z "$(ls -A "$1" 2>/dev/null)" ]; then
+              rm -rf "$1"
+              git clone --depth 1 "https://gitlab.futo.org/keyboard/$2.git" "$1"
+            fi
+          }
+          fetch translations keyboard-translations-public
+          fetch java/assets/themes seasonal-themes
+          fetch java/res-large keyboard-large-resources
+          for f in ml4_q6_k emoji_i18n; do
+            test -n "$(find java/res-large -name "$f.*" -size +10k)" || { echo "缺少资源: $f"; exit 1; }
+          done
+
       - name: Fetch Rime sources
         run: |
           set -euo pipefail

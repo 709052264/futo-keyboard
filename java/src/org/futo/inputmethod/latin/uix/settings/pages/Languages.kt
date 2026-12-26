@@ -335,7 +335,6 @@ fun LanguageSurfacePreview() {
                 languageName = "Language Name",
                 options = LanguageOptions(
                     "Model Name",
-                    "Model Name",
                     "Model Name"
                 ),
                 layouts = listOf(
