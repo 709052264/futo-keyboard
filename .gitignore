@@ -12,4 +12,14 @@ java/res/raw/mozc.data
 .cxx
 java/src/org/futo/inputmethod/keyboard/internal/KeyboardTextsTable.java
 
-atl/rime/trime/
+atl/
+
+rime/trime/
+my-release.jks
+key.txt
+fix_*.py
+
+rime/trime/
+my-release.jks
+key.txt
+fix_*.py
