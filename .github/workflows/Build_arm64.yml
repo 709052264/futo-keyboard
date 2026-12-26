@@ -21,6 +21,21 @@ jobs:
           submodules: recursive
           fetch-depth: 0
 
+      - name: Fetch Rime sources
+        run: |
+          set -euo pipefail
+          COMMIT=$(tr -d '[:space:]' < rime/TRIME_COMMIT)
+          rm -rf rime/trime
+          git init -q rime/trime
+          cd rime/trime
+          git remote add origin https://github.com/osfans/trime.git
+          git fetch --depth 1 origin "$COMMIT"
+          git checkout -q FETCH_HEAD
+          git submodule update --init --recursive --depth 1
+          for d in yaml-cpp leveldb marisa-trie opencc; do
+            test -f "app/src/main/jni/librime/deps/$d/CMakeLists.txt" || { echo "缺少依赖: $d"; exit 1; }
+          done
+
       # 👇【新增】：自动下载你的 Rime Ice 词典，放入 assets
       - name: Download Latest Rime Ice Dict
         run: |
