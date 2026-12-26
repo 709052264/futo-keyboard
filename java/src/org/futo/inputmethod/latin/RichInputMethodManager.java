@@ -285,10 +285,7 @@ public class RichInputMethodManager {
                             mShortcutSubtype.getLocale() + ", " + mShortcutSubtype.getMode())));
         }
 
-        mShortcutPackage = DataStoreHelper.getSetting(SettingsKt.getSYSTEM_VOICE_INPUT_PACKAGE());
-        if(mShortcutPackage.isEmpty()) {
-            mShortcutPackage = null;
-        }
+        mShortcutPackage = null;
 
 
 
