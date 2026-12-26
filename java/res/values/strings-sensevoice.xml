@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="voice_input_listening">Listening… tap to finish</string>
+    <string name="voice_input_processing">Recognizing…</string>
+    <string name="voice_input_no_model">No voice model imported. Tap to import.</string>
+    <string name="voice_input_no_permission">Tap to grant microphone permission</string>
+    <string name="voice_input_device_locked">Unlock the device to use voice input</string>
+    <string name="voice_input_error">Voice input failed: %s</string>
+    <string name="voice_input_language">Recognition language</string>
+    <string name="voice_input_language_zh">Chinese, with English words (recommended)</string>
+    <string name="voice_input_language_en">English</string>
+    <string name="voice_input_language_auto">Auto detect</string>
+    <string name="voice_models_title">Voice models</string>
+    <string name="voice_models_subtitle">Download, import or delete a model</string>
+    <string name="voice_models_current">Current model: %s</string>
+    <string name="voice_models_none">No model imported yet</string>
+    <string name="voice_models_import">Import model from file</string>
+    <string name="voice_models_delete">Delete current model</string>
+    <string name="voice_models_delete_confirm">Delete %s?</string>
+    <string name="voice_models_download">Download models (opens in browser)</string>
+    <string name="voice_models_hint">After downloading, come back and choose Import model from file. Importing replaces the current model.</string>
+    <string name="voice_model_recommended">★ Recommended</string>
+    <string name="voice_model_desc_sensevoice">Chinese, English, Japanese, Korean, Cantonese. Punctuation, fast. About 155 MB download</string>
+    <string name="voice_model_desc_xasr">Chinese and English, punctuation. Newer model, worth trying for mixed speech</string>
+    <string name="voice_model_desc_sensevoice_yue">Tuned for Cantonese</string>
+    <string name="voice_model_desc_paraformer_small">Chinese and English, small (model about 79 MB). No punctuation</string>
+    <string name="voice_model_desc_paraformer_sichuan">Tuned for Sichuan and Chongqing speech. No punctuation</string>
+    <string name="voice_model_desc_whisper_base">Multilingual. Weak Chinese, may output Traditional characters</string>
+    <string name="voice_model_desc_whisper_small">Multilingual. Better than Base but slow</string>
+    <string name="voice_model_desc_firered">Chinese and English. Very large (model about 740 MB), may run out of memory. No punctuation</string>
+    <string name="voice_model_import_hint">Accepts the .tar.bz2 archives from the download list</string>
+    <string name="voice_model_importing">Unpacking the model, this may take a few minutes…</string>
+    <string name="voice_model_import_failed">Import failed: %s</string>
+</resources>

@@ -1,5 +1,7 @@
 package org.futo.inputmethod.latin.uix.settings
 
+import org.futo.inputmethod.latin.uix.settings.pages.VoiceModelMenu
+
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.runtime.Composable
@@ -96,6 +98,7 @@ val SettingsMenus = listOf(
     ResizeMenuLite,
     LongPressMenu,
     PredictiveTextMenu,
+    VoiceModelMenu,
     BlacklistScreenLite,
     ActionsScreen,
     HelpMenu,

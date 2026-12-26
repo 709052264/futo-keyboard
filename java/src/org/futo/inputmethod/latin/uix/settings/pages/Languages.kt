@@ -1,5 +1,8 @@
 package org.futo.inputmethod.latin.uix.settings.pages
 
+import org.futo.inputmethod.latin.uix.voice.VoiceModel
+import org.futo.inputmethod.latin.uix.voice.VOICE_MODEL_STAMP
+
 import android.view.inputmethod.InputMethodSubtype
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -257,6 +260,11 @@ fun LanguageSurface(
                     selection = item.options.transformerModel
                         ?: stringResource(R.string.language_settings_resource_none)
                 ) { onConfigurableSelected(FileKind.Transformer) }
+                LanguageConfigurable(
+                    kind = FileKind.VoiceInput,
+                    selection = item.options.voiceModel
+                        ?: stringResource(R.string.language_settings_resource_none)
+                ) { onConfigurableSelected(FileKind.VoiceInput) }
 
                 Spacer(modifier = Modifier.height(24.dp))
 
@@ -350,7 +358,8 @@ fun LanguageSurfacePreview() {
 
 data class LanguageOptions(
     val dictionary: String?,
-    val transformerModel: String?
+    val transformerModel: String?,
+    val voiceModel: String? = null
 )
 
 @Composable
@@ -384,13 +393,13 @@ fun ConfirmResourceActionDialog(
                     text = when (resourceKind) {
                         FileKind.Transformer -> stringResource(R.string.language_settings_resource_transformer_selected)
                         FileKind.Dictionary -> stringResource(R.string.language_settings_resource_dictionary_selected)
-                        FileKind.Invalid -> ""
+                        else -> ""
                     } + if (!hasBuiltInFallback) {
                         "\n\n" +
                                 when (resourceKind) {
                                     FileKind.Transformer -> stringResource(R.string.language_settings_resource_transformer_selected_no_default_warning)
                                     FileKind.Dictionary -> stringResource(R.string.language_settings_resource_dictionary_selected_no_default_warning)
-                                    FileKind.Invalid -> ""
+                                    else -> ""
                                 }
                     } else {
                         ""
@@ -401,7 +410,7 @@ fun ConfirmResourceActionDialog(
                     text = when (resourceKind) {
                         FileKind.Transformer -> stringResource(R.string.language_settings_resource_transformer_selected_unset)
                         FileKind.Dictionary -> stringResource(R.string.language_settings_resource_dictionary_selected_unset)
-                        FileKind.Invalid -> ""
+                        else -> ""
                     }
                 )
             }
@@ -499,6 +508,11 @@ val LanguageSettingsTop = listOf(
 )
 val LanguageSettingsBottom = listOf(
     userSettingNavigationItem(
+        title = R.string.voice_models_title,
+        style = NavigationItemStyle.Misc,
+        navigateTo = "voiceModels",
+    ),
+    userSettingNavigationItem(
         title = R.string.language_settings_import_resource_from_file,
         style = NavigationItemStyle.Misc,
         navigate = { nav ->
@@ -554,6 +568,10 @@ fun LanguagesScreen(navController: NavHostController = rememberNavController()) 
     }
 
     val multilingualBucket = useDataStore(MultilingualBucketSetting)
+    val voiceStamp = useDataStoreValue(VOICE_MODEL_STAMP)
+    val voiceModelName = remember(voiceStamp) {
+        VoiceModel.installedSpec(context)?.title
+    }
 
     val inputMethodKeys = remember(inputMethodList) { inputMethodList.keys.toList().sorted() }
 
@@ -662,7 +680,8 @@ fun LanguagesScreen(navController: NavHostController = rememberNavController()) 
 
             val options = LanguageOptions(
                 dictionary = dictionaryName,
-                transformerModel = transformerName
+                transformerModel = transformerName,
+                voiceModel = voiceModelName
             )
 
 
@@ -695,7 +714,9 @@ fun LanguagesScreen(navController: NavHostController = rememberNavController()) 
                     }
                 },
                 onConfigurableSelected = { kind ->
-                    if (kind == FileKind.Transformer && transformerName != null) {
+                    if (kind == FileKind.VoiceInput) {
+                        navController.navigate("voiceModels")
+                    } else if (kind == FileKind.Transformer && transformerName != null) {
                         navController.navigate("models")
                     } else {
                         deleteDialogInfo.value = DeleteInfo(locale, kind)

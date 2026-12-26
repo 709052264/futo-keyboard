@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="voice_input_listening">正在听… 轻点结束</string>
+    <string name="voice_input_processing">识别中…</string>
+    <string name="voice_input_no_model">尚未导入语音模型，轻点去导入</string>
+    <string name="voice_input_no_permission">轻点授予麦克风权限</string>
+    <string name="voice_input_device_locked">请先解锁设备</string>
+    <string name="voice_input_error">语音输入失败：%s</string>
+    <string name="voice_input_language">识别语言</string>
+    <string name="voice_input_language_zh">中文（可夹英文，推荐）</string>
+    <string name="voice_input_language_en">英语</string>
+    <string name="voice_input_language_auto">自动检测</string>
+    <string name="voice_models_title">语音模型</string>
+    <string name="voice_models_subtitle">下载、导入或删除模型</string>
+    <string name="voice_models_current">当前模型：%s</string>
+    <string name="voice_models_none">尚未导入模型</string>
+    <string name="voice_models_import">从文件导入模型</string>
+    <string name="voice_models_delete">删除当前模型</string>
+    <string name="voice_models_delete_confirm">确定删除 %s？</string>
+    <string name="voice_models_download">下载模型（在浏览器中打开）</string>
+    <string name="voice_models_hint">下载完成后回到这里点“从文件导入模型”，选择下载的 .tar.bz2。导入会替换当前模型。</string>
+    <string name="voice_model_recommended">★ 推荐</string>
+    <string name="voice_model_desc_sensevoice">中英日韩粤，带标点，速度快。下载约 155MB</string>
+    <string name="voice_model_desc_xasr">中英双语，带标点。较新，中英混说值得一试</string>
+    <string name="voice_model_desc_sensevoice_yue">偏向粤语的微调版</string>
+    <string name="voice_model_desc_paraformer_small">中英双语，体积小（模型约 79MB）。无标点</string>
+    <string name="voice_model_desc_paraformer_sichuan">偏向四川话、重庆话。无标点</string>
+    <string name="voice_model_desc_whisper_base">多语言。中文偏弱，可能输出繁体</string>
+    <string name="voice_model_desc_whisper_small">多语言。比 Base 准，但慢</string>
+    <string name="voice_model_desc_firered">中英双语。很大（模型约 740MB），可能内存不足。无标点</string>
+    <string name="voice_model_import_hint">支持下载列表里的模型压缩包（.tar.bz2）</string>
+    <string name="voice_model_importing">正在解压模型，可能需要几分钟…</string>
+    <string name="voice_model_import_failed">导入失败：%s</string>
+</resources>

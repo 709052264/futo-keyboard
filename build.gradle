@@ -355,7 +355,13 @@ android {
     }
 
     aaptOptions {
-        noCompress 'dict'
+        noCompress 'dict', 'onnx'
+    }
+
+    packaging {
+        resources {
+            excludes += ['META-INF/{LICENSE,NOTICE}*', 'META-INF/versions/9/module-info.class']
+        }
     }
 
     packagingOptions {
@@ -388,7 +394,40 @@ android {
     }
 }
 
+// ---- Voice input: sherpa-onnx + Silero VAD, from the official k2-fsa releases ----
+def fetchFile = { String url, File dest, String sha256 ->
+    if (!dest.exists()) {
+        dest.parentFile.mkdirs()
+        def part = new File(dest.path + '.part')
+        logger.lifecycle("Downloading $url")
+        new URL(url).withInputStream { input -> part.withOutputStream { it << input } }
+        if (!part.renameTo(dest)) throw new GradleException("Cannot rename $part")
+    }
+    if (sha256 != null) {
+        def digest = java.security.MessageDigest.getInstance('SHA-256')
+        dest.eachByte(65536) { byte[] buf, int n -> digest.update(buf, 0, n) }
+        def actual = digest.digest().encodeHex().toString()
+        if (actual != sha256) {
+            dest.delete()
+            throw new GradleException("SHA-256 mismatch for ${dest.name}: $actual")
+        }
+    }
+}
+def sherpaVersion = '2.0.3'
+def sherpaAar = file("libs/sherpa-onnx-${sherpaVersion}.aar")
+def releases = 'https://github.com/k2-fsa/sherpa-onnx/releases/download'
+fetchFile("$releases/v${sherpaVersion}/sherpa-onnx-${sherpaVersion}.aar", sherpaAar,
+        '4c766e2e74c9d33d595338c21fe3b305c73ba45d47e96a235675c33142a2ec50')
+def vadModel = file('java/assets/silero_vad.onnx')
+fetchFile("$releases/asr-models/silero_vad.onnx", vadModel, null)
+if (vadModel.length() < 200000) {
+    vadModel.delete()
+    throw new GradleException('silero_vad.onnx download is incomplete')
+}
+
 dependencies {
+    implementation files(sherpaAar)
+    implementation 'org.apache.commons:commons-compress:1.27.1'
     implementation 'androidx.core:core-ktx:1.13.1'
     implementation 'androidx.lifecycle:lifecycle-runtime-ktx:2.8.4'
     implementation 'androidx.lifecycle:lifecycle-runtime:2.8.4'

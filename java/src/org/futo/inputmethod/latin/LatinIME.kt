@@ -1,5 +1,8 @@
 package org.futo.inputmethod.latin
 
+import org.futo.inputmethod.latin.uix.actions.VoiceInputAction
+import org.futo.inputmethod.latin.uix.voice.VoiceModel
+
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -938,6 +941,10 @@ class LatinIME : InputMethodServiceCompose(), LatinIMELegacy.SuggestionStripCont
 
     /// Switch to voice IME or to internal one if it's no longer present.
     fun trySwitchToShortcutIMEorInternal() {
+        if(VoiceModel.isInstalled(this)) {
+            lifecycleScope.launch(Dispatchers.Main) { uixManager.onActionActivated(VoiceInputAction) }
+            return
+        }
         if(!latinIMELegacy.mRichImm.switchToShortcutIme(this)) {
         }
     }

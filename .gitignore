@@ -23,3 +23,5 @@ rime/trime/
 my-release.jks
 key.txt
 fix_*.py
+libs/sherpa-onnx-*.aar
+java/assets/silero_vad.onnx

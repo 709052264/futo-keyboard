@@ -87,6 +87,13 @@ val HomeScreenLite = UserSettingsMenu(
         ),
 
         userSettingNavigationItem(
+            title = R.string.voice_input_settings_title,
+            style = NavigationItemStyle.HomeSecondary,
+            navigateTo = VoiceInputMenu.navPath,
+            icon = R.drawable.mic_fill
+        ),
+
+        userSettingNavigationItem(
             title = R.string.action_settings_title,
             style = NavigationItemStyle.HomeSecondary,
             navigateTo = "actions",

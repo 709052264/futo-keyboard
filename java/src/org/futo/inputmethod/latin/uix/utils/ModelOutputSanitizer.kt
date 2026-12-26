@@ -17,7 +17,7 @@ object ModelOutputSanitizer {
     }
 
     private fun Char.isPunctuation(): Boolean {
-        return this in setOf('.', ',', '!', '?', ':', ';')
+        return this in setOf('.', ',', '!', '?', ':', ';', '。', '，', '！', '？', '：', '；', '、')
     }
 
     private fun String.endsWithWhitespaceOrNewline(): Boolean {
@@ -28,8 +28,11 @@ object ModelOutputSanitizer {
         return this.isNotEmpty() && this.first().isWhitespace()
     }
 
+    private fun Char.isCjk(): Boolean =
+        this in '\u3000'..'\u303F' || this in '\u3400'..'\u9FFF' || this in '\uFF00'..'\uFFEF'
+
     private val englishIRegex = Regex("^I\\s.*")
-    private val beforeEndsPunctRegex = Regex(".*[.:?!]$")
+    private val beforeEndsPunctRegex = Regex(".*[.:?!。：？！]$")
 
     @JvmStatic
     fun sanitize(result: String, textContext: TextContext?): String {
@@ -76,11 +79,13 @@ object ModelOutputSanitizer {
 
         // Leading and trailing spaces
         val needsLeadingSpace = before.isNotEmpty() && !before.endsWithWhitespaceOrNewline() &&
+                !(before.last().isCjk() && trimmed.first().isCjk()) &&
                 !before.last().isOpeningBracket() &&
                 before.last() != '—' &&
                 before.last() != '"' &&
                 before.last() != '*'
         val needsTrailingSpace = after.isNotEmpty() &&
+                !(trimmed.last().isCjk() && after.first().isCjk()) &&
                 !after.startsWithWhitespaceOrNewline() &&
                 !after.first().isPunctuation() &&
                 !after.first().isClosingBracket() &&

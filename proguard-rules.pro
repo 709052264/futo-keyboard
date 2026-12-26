@@ -60,3 +60,10 @@
 
 # Keep swipe
 -keep class org.futo.ml.inference.** { *; }
+# sherpa-onnx: the native code reads these classes and fields by name
+-keep class com.k2fsa.sherpa.onnx.** { *; }
+# optional codecs of commons-compress that are not used
+-dontwarn org.tukaani.xz.**
+-dontwarn com.github.luben.zstd.**
+-dontwarn org.brotli.dec.**
+-dontwarn org.objectweb.asm.**
