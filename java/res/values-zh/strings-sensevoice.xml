@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="voice_input_listening">正在听… 轻点结束</string>
+    <string name="voice_input_processing">识别中…</string>
+    <string name="voice_input_no_model">尚未导入语音模型，轻点去导入</string>
+    <string name="voice_input_no_permission">轻点授予麦克风权限</string>
+    <string name="voice_input_device_locked">请先解锁设备</string>
+    <string name="voice_input_error">语音输入失败：%s</string>
+    <string name="voice_input_language">识别语言</string>
+    <string name="voice_input_language_zh">中文（可夹英文，推荐）</string>
+    <string name="voice_input_language_en">英语</string>
+    <string name="voice_input_language_auto">自动检测</string>
+    <string name="voice_model_dialog_selected">已安装 SenseVoice-Small（所有语言共用）。要替换还是删除？</string>
+    <string name="voice_model_dialog_unset">请导入 sherpa-onnx 发布页的 SenseVoice-Small int8 压缩包（.tar.bz2）。所有语言共用。</string>
+    <string name="voice_model_import_hint">应选择：sherpa-onnx-sense-voice-zh-en-ja-ko-yue-int8-2024-07-17.tar.bz2</string>
+    <string name="voice_model_importing">正在解压模型，可能需要几分钟…</string>
+    <string name="voice_model_import_failed">导入失败：%s</string>
+</resources>

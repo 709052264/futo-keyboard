@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="voice_input_listening">Listening… tap to finish</string>
+    <string name="voice_input_processing">Recognizing…</string>
+    <string name="voice_input_no_model">No voice model imported. Tap to import.</string>
+    <string name="voice_input_no_permission">Tap to grant microphone permission</string>
+    <string name="voice_input_device_locked">Unlock the device to use voice input</string>
+    <string name="voice_input_error">Voice input failed: %s</string>
+    <string name="voice_input_language">Recognition language</string>
+    <string name="voice_input_language_zh">Chinese, with English words (recommended)</string>
+    <string name="voice_input_language_en">English</string>
+    <string name="voice_input_language_auto">Auto detect</string>
+    <string name="voice_model_dialog_selected">SenseVoice-Small is installed and shared by all languages. Replace or remove it?</string>
+    <string name="voice_model_dialog_unset">Import the SenseVoice-Small int8 archive (.tar.bz2) from the sherpa-onnx releases. It is shared by all languages.</string>
+    <string name="voice_model_import_hint">Expected: sherpa-onnx-sense-voice-zh-en-ja-ko-yue-int8-2024-07-17.tar.bz2</string>
+    <string name="voice_model_importing">Unpacking the model, this may take a few minutes…</string>
+    <string name="voice_model_import_failed">Import failed: %s</string>
+</resources>

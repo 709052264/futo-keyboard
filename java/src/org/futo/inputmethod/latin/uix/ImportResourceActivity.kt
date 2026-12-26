@@ -1,5 +1,8 @@
 package org.futo.inputmethod.latin.uix
 
+import org.futo.inputmethod.latin.uix.voice.VoiceModel
+import org.futo.inputmethod.latin.uix.voice.VoiceModelImportScreen
+
 import android.content.Context
 import android.content.res.Resources
 import android.net.Uri
@@ -242,12 +245,14 @@ fun ImportScreen(fileKind: FileKindAndInfo, onApply: (FileKindAndInfo, InputMeth
 enum class FileKind {
     Transformer,
     Dictionary,
+    VoiceInput,
     Invalid;
 
     fun getAddonUrlForLocale(locale: Locale?): String {
         return when(this) {
             Transformer -> "https://keyboard.futo.tech/models?locale=${locale?.toLanguageTag() ?: ""}"
             Dictionary -> "https://keyboard.futo.tech/dictionaries?locale=${locale?.toLanguageTag() ?: ""}"
+            VoiceInput -> "https://github.com/k2-fsa/sherpa-onnx/releases/tag/asr-models"
             Invalid -> "https://keyboard.futo.tech/"
         }
     }
@@ -257,6 +262,7 @@ fun FileKind.kindTitle(resources: Resources): String {
     return resources.getString(when(this) {
         FileKind.Transformer -> R.string.file_kind_transformer_model
         FileKind.Dictionary -> R.string.file_kind_dictionary
+        FileKind.VoiceInput -> R.string.file_kind_voice_input_model
         FileKind.Invalid -> R.string.file_kind_invalid_file
     })
 }
@@ -265,6 +271,7 @@ fun FileKind.icon(): Int {
     return when(this) {
         FileKind.Transformer -> R.drawable.cpu
         FileKind.Dictionary -> R.drawable.book
+        FileKind.VoiceInput -> R.drawable.mic_fill
         FileKind.Invalid -> R.drawable.close
     }
 }
@@ -273,6 +280,7 @@ fun FileKind.extension(): String {
     return when(this) {
         FileKind.Transformer -> ".gguf"
         FileKind.Dictionary -> ".dict"
+        FileKind.VoiceInput -> ".tar.bz2"
         FileKind.Invalid -> ""
     }
 }
@@ -498,6 +506,9 @@ fun determineFileKind(inputStream: InputStream): FileKindAndInfo {
     val magic = ByteBuffer.wrap(array).getInt().toUInt()
 
     return when {
+        // "BZh": a bzip2 archive, i.e. the sherpa-onnx voice model download
+        (magic shr 8) == 0x425A68.toUInt() ->
+            FileKindAndInfo(FileKind.VoiceInput, VoiceModel.DISPLAY_NAME, null)
         magic == transformerMagic -> FileKindAndInfo(FileKind.Transformer, null, null)
         magic == dictionaryMagic -> {
             val metadata = parseDictionaryMetadataKV(inputStream)
@@ -560,6 +571,11 @@ object ResourceHelper {
     }
 
     fun deleteResourceForLanguage(context: Context, kind: FileKind, locale: Locale) {
+        if(kind == FileKind.VoiceInput) {
+            VoiceModel.delete(context)
+            return
+        }
+
         val setting = kind.preferenceKeyFor(locale.toString())
         val value = runBlocking { context.getSetting(setting, "") }
         if(value.isNotBlank()) {
@@ -790,7 +806,9 @@ class ImportResourceActivity : ComponentActivity() {
                 }
             }
         }
-        is ItemBeingImported.LanguageResource -> {
+        is ItemBeingImported.LanguageResource -> if(item.v.kind == FileKind.VoiceInput) {
+            VoiceModelImportScreen(uri!!) { finish() }
+        } else {
             ImportScreen(
                 fileKind = item.v,
                 onApply = { fileKind, inputMethodSubtype ->
